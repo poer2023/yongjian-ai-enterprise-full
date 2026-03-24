@@ -7,7 +7,7 @@ const route = useRoute()
 const fullScreenWorkspaceNames = new Set(['sales-management', 'customer-service', 'ai-ticket', 'data-advisor'])
 
 const isWorkspaceRoute = computed(() => {
-  return fullScreenWorkspaceNames.has(String(route.name)) && route.query.workspace === '1'
+  return fullScreenWorkspaceNames.has(String(route.name)) && (route.query.workspace === '1' || route.name === 'sales-management')
 })
 
 const isFullScreen = computed(() => route.meta.fullScreen === true || isWorkspaceRoute.value)

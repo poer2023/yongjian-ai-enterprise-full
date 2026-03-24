@@ -185,7 +185,7 @@ const routes = [
     name: 'bid-info-form',
     component: BidInfoFormView,
     props: { mode: 'news' },
-    meta: { title: '资讯订阅' }
+    meta: { title: '新建订阅任务' }
   },
   {
     path: '/bid/info/daily',
@@ -255,8 +255,22 @@ const routes = [
     path: '/bid/subscription',
     name: 'bid-subscription',
     component: BidSubscriptionView,
-    props: { mode: 'news' },
+    props: { mode: 'news', view: 'list' },
     meta: { title: '资讯订阅' }
+  },
+  {
+    path: '/bid/subscription/:taskId/history',
+    name: 'bid-subscription-history',
+    component: BidSubscriptionView,
+    props: { mode: 'news', view: 'history' },
+    meta: { title: '订阅历史记录' }
+  },
+  {
+    path: '/bid/subscription/:taskId',
+    name: 'bid-subscription-detail',
+    component: BidSubscriptionView,
+    props: { mode: 'news', view: 'detail' },
+    meta: { title: '订阅任务详情' }
   },
   {
     path: '/bid/list-detail',

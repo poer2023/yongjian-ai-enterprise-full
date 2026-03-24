@@ -1,26 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import {
-  ChevronLeft,
-  ChevronDown,
-  ChevronRight,
-  Bell,
-  FileSearch,
-  FileText,
-  Search,
-  Plus,
-  X,
-  MapPin,
-  Tag,
-  Save,
-  Newspaper,
-  Database,
-  Briefcase,
-  MessageSquare,
-} from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
-
-type SubscriptionMode = 'bid' | 'news';
+import {
+  ArrowLeft,
+  Bell,
+  Calendar,
+  Check,
+  Clock,
+  Plus,
+  Sparkles,
+  Zap,
+} from 'lucide-vue-next';
+import { addSubscriptionTask, taskTemplates } from './bid-subscription/mockData';
+import type { SubscriptionTask, SubscriptionMode, TaskTemplate } from './bid-subscription/types';
 
 const props = withDefaults(defineProps<{
   mode?: SubscriptionMode;
@@ -29,967 +21,530 @@ const props = withDefaults(defineProps<{
 });
 
 const router = useRouter();
-const isNewsMode = computed(() => props.mode === 'news');
+const prompt = ref(taskTemplates[0]?.prompt ?? '');
 
-const keywords = ref<string[]>(
-  isNewsMode.value
-    ? ['AI Agent', '企业服务', '标讯']
-    : ['网络安全', '等保测评', '渗透测试']
-);
-const newKeyword = ref('');
-
-const selectedRegions = ref<string[]>(['全国']);
-const regionExpanded = ref(false);
-
-const allRegions = [
-  '全国', '北京', '上海', '天津', '重庆',
-  '江苏', '浙江', '广东', '山东', '四川',
-  '湖北', '湖南', '河南', '河北', '福建',
-  '安徽', '江西', '陕西', '山西', '辽宁',
-  '吉林', '黑龙江', '云南', '贵州', '甘肃',
-  '海南', '青海', '内蒙古', '广西', '西藏',
-  '宁夏', '新疆'
+const candidateTags = [
+  'AI Agent',
+  '企业服务',
+  '招投标',
+  '标讯',
+  '知识库',
+  '竞品',
+  '政策',
+  '融资',
+  '大模型',
+  '政企数字化',
+  '飞书',
 ];
 
-const selectedTypes = ref<string[]>(['服务类']);
-const selectedCategories = ref<string[]>(['行业资讯', '标讯']);
-const selectedSources = ref<string[]>(['行业媒体', '招采平台', '厂商官方']);
-const budgetMin = ref('');
-const budgetMax = ref('');
-const pushTimes = ref<string[]>(['09:00']);
-const pushMethods = ref<string[]>(['site']);
-
-const typeOptions = [
-  { value: '货物类', label: '货物类' },
-  { value: '服务类', label: '服务类' },
-  { value: '工程类', label: '工程类' },
-];
-
-const categoryOptions = [
-  { value: '行业资讯', label: '行业资讯' },
-  { value: '产品动态', label: '产品动态' },
-  { value: '政策解读', label: '政策解读' },
-  { value: '竞品动态', label: '竞品动态' },
-  { value: '融资动态', label: '融资动态' },
-  { value: '标讯', label: '标讯' },
-];
-
-const sourceOptions = [
-  { value: '行业媒体', label: '行业媒体' },
-  { value: '厂商官方', label: '厂商官方' },
-  { value: '政策公告', label: '政策公告' },
-  { value: '招采平台', label: '招采平台' },
-  { value: '企业知识库', label: '企业知识库' },
-];
-
-const timeOptions = [
-  { value: '09:00', label: '每日 09:00' },
-  { value: '12:00', label: '每日 12:00' },
-  { value: '18:00', label: '每日 18:00' },
-];
-
-const methodOptions = [
-  { value: 'site', label: '站内通知' },
-  { value: 'email', label: '邮件推送' },
-  { value: 'wechat', label: '企业微信' },
-];
-
-const bidTemplateTypes = [
-  { icon: Bell, label: '资讯订阅', active: true, routeName: 'bid-info-form' },
-  { icon: FileSearch, label: '标讯解读', routeName: 'bid-analysis-form' },
-  { icon: FileText, label: 'AI标书生成', routeName: 'bid-doc-oneclick-form' },
-];
-
-const newsTemplateTypes = [
-  { icon: Newspaper, label: '资讯订阅', active: true, routeName: 'bid-info-form' },
-  { icon: Database, label: '数据顾问', routeName: 'data-advisor' },
-  { icon: Briefcase, label: '销售管理', routeName: 'sales-management' },
-  { icon: MessageSquare, label: '咨询客服', routeName: 'customer-service' },
-  { icon: FileText, label: 'AI工单', routeName: 'ai-ticket' },
-];
-
-const pageConfig = computed(() => {
-  if (isNewsMode.value) {
-    return {
-      icon: Newspaper,
-      iconEmoji: '📰',
-      title: '资讯订阅',
-      subtitle: '沿用原有订阅设置方法，统一配置多类资讯推送，其中包含“标讯”分类',
-      sidebarTitle: '资讯工具',
-      firstSectionTitle: '关注主题',
-      secondSectionTitle: '订阅设置',
-      keywordLabel: '关注关键词',
-      keywordPlaceholder: '输入关注主题、品牌、行业关键词后按回车添加',
-      regionLabel: '关注地区',
-      typeLabel: '资讯分类',
-      sourceLabel: '信息来源',
-      pushTimeLabel: '推送时间',
-      pushMethodLabel: '推送方式',
-      saveLabel: '保存订阅',
-      viewLabel: '查看今日资讯',
-      infoTitle: '资讯订阅',
-      infoDesc: '统一追踪行业资讯、产品动态、政策解读、竞品动态与标讯信息。',
-      features: [
-        '沿用原有关键词与条件配置方式',
-        '可按分类统一聚合资讯，标讯作为其中一个订阅分类',
-        '支持来源、地区、时间、推送方式等维度配置',
-        '结果页可直接查看资讯日报与重点推荐内容',
-      ],
-    };
+const inferCadence = (value: string) => {
+  if (value.includes('工作日')) {
+    return { cadenceLabel: '工作日 18:00', sendWindow: '18:00 - 18:15', nextRunAt: '2026-03-24T18:00:00' };
   }
 
-    return {
-      icon: Bell,
-      iconEmoji: '🔔',
-      title: '资讯订阅',
-      subtitle: '每日自动拉取最新标讯，AI智能匹配推送',
-    sidebarTitle: '投标工具',
-    firstSectionTitle: '关键词配置',
-    secondSectionTitle: '监控配置',
-    keywordLabel: '监控关键词',
-    keywordPlaceholder: '输入关键词后按回车添加',
-    regionLabel: '监控地区',
-    typeLabel: '项目类型',
-    sourceLabel: '',
-    pushTimeLabel: '推送时间',
-    pushMethodLabel: '推送方式',
-    saveLabel: '保存订阅',
-    viewLabel: '查看今日标讯',
-      infoTitle: '资讯订阅',
-      infoDesc: '智能监控招标信息，每日自动推送商机',
-    features: [
-      '关键词智能监控',
-      '多维度筛选过滤',
-      '每日自动推送',
-      'AI匹配度评估',
-      '一键查看原文解读',
-    ],
+  const weeklyMatch = value.match(/每周([一二三四五六日天])/);
+  if (weeklyMatch) {
+    return { cadenceLabel: `每周${weeklyMatch[1]} 09:00`, sendWindow: '09:00 - 09:20', nextRunAt: '2026-03-30T09:00:00' };
+  }
+
+  if (value.includes('下午') || value.includes('晚')) {
+    return { cadenceLabel: '每天 18:00', sendWindow: '18:00 - 18:10', nextRunAt: '2026-03-24T18:00:00' };
+  }
+
+  if (value.includes('早上') || value.includes('晨')) {
+    return { cadenceLabel: '每天 08:00', sendWindow: '08:00 - 08:10', nextRunAt: '2026-03-24T08:00:00' };
+  }
+
+  return { cadenceLabel: '每天 09:00', sendWindow: '09:00 - 09:10', nextRunAt: '2026-03-24T09:00:00' };
+};
+
+const inferChannels = (value: string) => {
+  const channels = ['站内收件箱'];
+  if (value.includes('知识库')) channels.push('知识库');
+  if (value.includes('飞书')) channels.push('飞书');
+  if (value.includes('邮件') || value.includes('邮箱')) channels.push('邮件');
+  return channels;
+};
+
+const inferTags = (value: string) => {
+  const tags = candidateTags.filter((tag) => value.includes(tag));
+  return tags.length ? tags : ['资讯订阅', '个人助手'];
+};
+
+const inferTitle = (value: string) => {
+  const cleaned = value
+    .replace(/^(帮我|请|给我|替我|新增|创建|安排)/, '')
+    .trim();
+  const firstPart = cleaned.split(/[，。；]/)[0]?.trim() ?? '';
+  return (firstPart || '个人资讯定时任务').slice(0, 18);
+};
+
+const preview = computed(() => {
+  const content = prompt.value.trim();
+  const cadence = inferCadence(content);
+  const tags = inferTags(content);
+  const deliveryChannels = inferChannels(content);
+
+  return {
+    title: inferTitle(content),
+    tags,
+    deliveryChannels,
+    cadenceLabel: cadence.cadenceLabel,
+    sendWindow: cadence.sendWindow,
+    nextRunAt: cadence.nextRunAt,
   };
 });
 
-const templateTypes = computed(() => {
-  return isNewsMode.value ? newsTemplateTypes : bidTemplateTypes;
-});
+const buildTask = (): SubscriptionTask => {
+  const now = '2026-03-23T10:00:00';
+
+  return {
+    id: `task-${Date.now()}`,
+    title: preview.value.title,
+    prompt: prompt.value.trim(),
+    status: 'active',
+    summary: `围绕“${preview.value.tags.slice(0, 2).join(' / ')}”持续追踪，按固定节奏自动推送结果。`,
+    goal: '把自然语言描述直接变成一个可重复执行的订阅任务。',
+    tags: preview.value.tags,
+    deliveryChannels: preview.value.deliveryChannels,
+    nextRunAt: preview.value.nextRunAt,
+    createdAt: now,
+    lastUpdatedAt: now,
+    schedule: {
+      naturalLanguage: prompt.value.trim(),
+      cadenceLabel: preview.value.cadenceLabel,
+      sendWindow: preview.value.sendWindow,
+      timezone: 'Asia/Shanghai (UTC+8)',
+    },
+    executions: [
+      {
+        id: `run-${Date.now()}`,
+        label: '任务发布',
+        status: 'success',
+        trigger: 'published',
+        startedAt: now,
+        finishedAt: '2026-03-23T10:02:00',
+        durationMinutes: 2,
+        summary: `已完成「${preview.value.title}」的解析和发布。`,
+        output: `自然语言已转成固定调度规则，首次执行时间为 ${preview.value.nextRunAt}。`,
+        actions: [
+          {
+            id: `action-${Date.now()}-1`,
+            title: '解析自然语言',
+            detail: '识别关注主题、调度周期和投递渠道。',
+            tool: '任务解析器',
+            status: 'done',
+            timestamp: now,
+            durationMinutes: 1,
+          },
+          {
+            id: `action-${Date.now()}-2`,
+            title: '写入调度器',
+            detail: '生成任务并加入调度队列。',
+            tool: '调度器',
+            status: 'done',
+            timestamp: '2026-03-23T10:01:00',
+            durationMinutes: 1,
+            artifact: '任务已启用',
+          },
+        ],
+      },
+    ],
+  };
+};
+
+const selectTemplate = (template: TaskTemplate) => {
+  prompt.value = template.prompt;
+};
 
 const goBack = () => {
-  router.push({ name: 'agents' });
+  router.push({ name: 'bid-subscription' });
 };
 
-const navigateTo = (routeName: string) => {
-  router.push({ name: routeName });
-};
-
-const addKeyword = () => {
-  const value = newKeyword.value.trim();
-  if (value && !keywords.value.includes(value)) {
-    keywords.value.push(value);
-    newKeyword.value = '';
-  }
-};
-
-const removeKeyword = (keyword: string) => {
-  keywords.value = keywords.value.filter((item) => item !== keyword);
-};
-
-const toggleRegion = (region: string) => {
-  if (region === '全国') {
-    selectedRegions.value = ['全国'];
-    return;
-  }
-
-  selectedRegions.value = selectedRegions.value.filter((item) => item !== '全国');
-
-  if (selectedRegions.value.includes(region)) {
-    selectedRegions.value = selectedRegions.value.filter((item) => item !== region);
-    if (selectedRegions.value.length === 0) {
-      selectedRegions.value = ['全国'];
-    }
-    return;
-  }
-
-  selectedRegions.value = [...selectedRegions.value, region];
-};
-
-const toggleSelection = (target: { value: string[] }, value: string) => {
-  if (target.value.includes(value)) {
-    target.value = target.value.filter((item) => item !== value);
-    return;
-  }
-
-  target.value = [...target.value, value];
-};
-
-const toggleType = (value: string) => toggleSelection(selectedTypes, value);
-const toggleCategory = (value: string) => toggleSelection(selectedCategories, value);
-const toggleSource = (value: string) => toggleSelection(selectedSources, value);
-const toggleTime = (value: string) => toggleSelection(pushTimes, value);
-const toggleMethod = (value: string) => toggleSelection(pushMethods, value);
-
-const handleSave = () => {
-  const config = isNewsMode.value
-    ? {
-        keywords: keywords.value,
-        categories: selectedCategories.value,
-        regions: selectedRegions.value,
-        sources: selectedSources.value,
-        push: { times: pushTimes.value, methods: pushMethods.value },
-      }
-    : {
-        keywords: keywords.value,
-        regions: selectedRegions.value,
-        types: selectedTypes.value,
-        budget: { min: budgetMin.value, max: budgetMax.value },
-        push: { times: pushTimes.value, methods: pushMethods.value },
-      };
-
-  console.log('Saving subscription:', config);
-  window.alert(isNewsMode.value ? '资讯订阅配置已保存' : '订阅配置已保存');
-};
-
-const viewDaily = () => {
-  if (isNewsMode.value) {
-    router.push({ name: 'bid-subscription' });
-    return;
-  }
-
-  router.push({ name: 'bid-info-daily' });
+const publishTask = () => {
+  if (!prompt.value.trim()) return;
+  const task = buildTask();
+  addSubscriptionTask(task);
+  router.push({ name: 'bid-subscription-detail', params: { taskId: task.id } });
 };
 </script>
 
 <template>
-  <div class="review-form-page">
-    <aside class="template-sidebar">
-      <button class="back-btn" @click="goBack">
-        <ChevronLeft :size="16" />
-        <span>返回应用市场</span>
-      </button>
+  <div class="subscription-create-page">
+    <div class="create-shell">
+      <header class="create-header">
+        <div class="header-left">
+          <button class="back-button" @click="goBack">
+            <ArrowLeft :size="16" />
+            <span>返回任务列表</span>
+          </button>
 
-      <div class="search-box">
-        <Search :size="14" class="search-icon" />
-        <input
-          type="text"
-          :placeholder="isNewsMode ? '搜索资讯工具' : '搜索投标工具'"
-          class="search-input"
-        />
-      </div>
-
-      <div class="template-section">
-        <div class="section-title">{{ pageConfig.sidebarTitle }}</div>
-        <div
-          v-for="(item, index) in templateTypes"
-          :key="index"
-          class="template-item"
-          :class="{ active: item.active }"
-          @click="navigateTo(item.routeName)"
-        >
-          <component :is="item.icon" :size="16" class="item-icon" />
-          <span>{{ item.label }}</span>
+          <div>
+            <div class="page-eyebrow">
+              <Bell :size="14" />
+              <span>{{ props.mode === 'news' ? '资讯订阅' : '订阅任务' }}</span>
+            </div>
+            <h1 class="page-title">新建定时任务</h1>
+            <p class="page-intro">一句自然语言描述，就能生成固定节奏的订阅任务，并在统一的结果页查看执行过程与参考来源。</p>
+          </div>
         </div>
-      </div>
-    </aside>
 
-    <main class="form-main">
-      <div class="form-header">
-        <div class="form-icon">
-          <component :is="pageConfig.icon" :size="20" />
-        </div>
-        <div class="form-title-area">
-          <h1 class="form-title">{{ pageConfig.title }}</h1>
-          <p class="form-subtitle">{{ pageConfig.subtitle }}</p>
-        </div>
-      </div>
+        <button class="publish-button" :disabled="!prompt.trim()" @click="publishTask">
+          <Zap :size="16" />
+          <span>发布任务</span>
+        </button>
+      </header>
 
-      <div class="form-content">
-        <div class="form-section">
-          <div class="section-header">
-            <Tag :size="16" />
-            <span>{{ pageConfig.firstSectionTitle }}</span>
+      <section class="create-layout">
+        <article class="editor-card">
+          <div class="card-head">
+            <div>
+              <h2>自然语言描述</h2>
+              <p>写清楚主题、频率、输出形式和投递方式。</p>
+            </div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">{{ pageConfig.keywordLabel }}</label>
-            <div class="keyword-input">
-              <input
-                v-model="newKeyword"
-                type="text"
-                class="form-input"
-                :placeholder="pageConfig.keywordPlaceholder"
-                @keyup.enter="addKeyword"
-              />
-              <button class="add-btn" @click="addKeyword">
-                <Plus :size="16" />
-              </button>
-            </div>
-            <div class="keyword-tags">
-              <span v-for="keyword in keywords" :key="keyword" class="keyword-tag">
-                {{ keyword }}
-                <button class="remove-tag" @click="removeKeyword(keyword)">
-                  <X :size="12" />
-                </button>
+          <textarea
+            v-model="prompt"
+            class="prompt-input"
+            placeholder="例如：每周一上午 9 点整理华东地区 AI Agent、知识库和政企数字化相关标讯，输出机会评级和跟进建议。"
+          />
+
+          <div class="template-list">
+            <button
+              v-for="template in taskTemplates"
+              :key="template.id"
+              class="template-button"
+              @click="selectTemplate(template)"
+            >
+              <Plus :size="14" />
+              <span>{{ template.label }}</span>
+              <small>{{ template.hint }}</small>
+            </button>
+          </div>
+        </article>
+
+        <div class="preview-stack">
+          <article class="preview-card">
+            <div class="card-head">
+              <h2>发布预览</h2>
+              <span class="ready-badge">
+                <Check :size="13" />
+                可发布
               </span>
             </div>
-          </div>
+
+            <div class="preview-block">
+              <span class="block-label">任务名称</span>
+              <strong>{{ preview.title }}</strong>
+            </div>
+
+            <div class="preview-grid">
+              <div class="preview-item">
+                <span class="block-label">执行频率</span>
+                <p>{{ preview.cadenceLabel }}</p>
+              </div>
+              <div class="preview-item">
+                <span class="block-label">投递窗口</span>
+                <p>{{ preview.sendWindow }}</p>
+              </div>
+              <div class="preview-item">
+                <span class="block-label">首次执行</span>
+                <p>{{ preview.nextRunAt }}</p>
+              </div>
+              <div class="preview-item">
+                <span class="block-label">投递渠道</span>
+                <p>{{ preview.deliveryChannels.join(' / ') }}</p>
+              </div>
+            </div>
+
+            <div class="tag-list">
+              <span v-for="tag in preview.tags" :key="tag" class="tag-item">{{ tag }}</span>
+            </div>
+          </article>
+
+          <article class="preview-card helper-card">
+            <div class="card-head">
+              <h2>发布后</h2>
+            </div>
+            <div class="hint-list">
+              <div class="hint-item">
+                <Calendar :size="14" />
+                <span>任务会进入统一的历史记录页，按批次查看每次触发结果。</span>
+              </div>
+              <div class="hint-item">
+                <Clock :size="14" />
+                <span>详情页会展示任务规则、投递方式、最新结果和动作拆解。</span>
+              </div>
+            </div>
+          </article>
         </div>
-
-        <div class="form-section">
-          <div class="section-header">
-            <MapPin :size="16" />
-            <span>{{ pageConfig.secondSectionTitle }}</span>
-          </div>
-
-          <div class="form-group">
-            <div class="config-row">
-              <label class="config-label">{{ pageConfig.regionLabel }}</label>
-              <div class="config-options">
-                <template v-if="!regionExpanded">
-                  <button
-                    v-for="region in selectedRegions"
-                    :key="region"
-                    class="option-tag active"
-                    @click="toggleRegion(region)"
-                  >
-                    {{ region }}
-                  </button>
-                  <button class="expand-btn" @click="regionExpanded = true">
-                    <ChevronDown :size="14" />
-                  </button>
-                </template>
-
-                <template v-else>
-                  <button
-                    v-for="region in allRegions"
-                    :key="region"
-                    class="option-tag"
-                    :class="{ active: selectedRegions.includes(region) }"
-                    @click="toggleRegion(region)"
-                  >
-                    {{ region }}
-                  </button>
-                  <button class="expand-btn" @click="regionExpanded = false">
-                    <ChevronRight :size="14" />
-                  </button>
-                </template>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group" v-if="!isNewsMode">
-            <div class="config-row">
-              <label class="config-label">{{ pageConfig.typeLabel }}</label>
-              <div class="config-options">
-                <button
-                  v-for="type in typeOptions"
-                  :key="type.value"
-                  class="option-tag"
-                  :class="{ active: selectedTypes.includes(type.value) }"
-                  @click="toggleType(type.value)"
-                >
-                  {{ type.label }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group" v-else>
-            <div class="config-row">
-              <label class="config-label">{{ pageConfig.typeLabel }}</label>
-              <div class="config-options">
-                <button
-                  v-for="category in categoryOptions"
-                  :key="category.value"
-                  class="option-tag"
-                  :class="{ active: selectedCategories.includes(category.value) }"
-                  @click="toggleCategory(category.value)"
-                >
-                  {{ category.label }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group" v-if="!isNewsMode">
-            <div class="config-row">
-              <label class="config-label">预算范围</label>
-              <div class="budget-inputs">
-                <input
-                  v-model="budgetMin"
-                  type="text"
-                  class="budget-input"
-                  placeholder="最低"
-                />
-                <span class="budget-separator">-</span>
-                <input
-                  v-model="budgetMax"
-                  type="text"
-                  class="budget-input"
-                  placeholder="最高"
-                />
-                <span class="budget-unit">万元</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group" v-if="isNewsMode">
-            <div class="config-row">
-              <label class="config-label">{{ pageConfig.sourceLabel }}</label>
-              <div class="config-options">
-                <button
-                  v-for="source in sourceOptions"
-                  :key="source.value"
-                  class="option-tag"
-                  :class="{ active: selectedSources.includes(source.value) }"
-                  @click="toggleSource(source.value)"
-                >
-                  {{ source.label }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div class="config-row">
-              <label class="config-label">{{ pageConfig.pushTimeLabel }}</label>
-              <div class="config-options">
-                <button
-                  v-for="time in timeOptions"
-                  :key="time.value"
-                  class="option-tag"
-                  :class="{ active: pushTimes.includes(time.value) }"
-                  @click="toggleTime(time.value)"
-                >
-                  {{ time.label }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div class="config-row">
-              <label class="config-label">{{ pageConfig.pushMethodLabel }}</label>
-              <div class="config-options">
-                <button
-                  v-for="method in methodOptions"
-                  :key="method.value"
-                  class="option-tag"
-                  :class="{ active: pushMethods.includes(method.value) }"
-                  @click="toggleMethod(method.value)"
-                >
-                  {{ method.label }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="submit-container">
-          <button class="submit-btn secondary" @click="handleSave">
-            <Save :size="16" />
-            {{ pageConfig.saveLabel }}
-          </button>
-          <button class="submit-btn primary" @click="viewDaily">
-            <component :is="pageConfig.icon" :size="16" />
-            {{ pageConfig.viewLabel }}
-          </button>
-        </div>
-      </div>
-    </main>
-
-    <aside class="info-sidebar">
-      <div class="info-card">
-        <div class="info-icon">{{ pageConfig.iconEmoji }}</div>
-        <h3 class="info-title">{{ pageConfig.infoTitle }}</h3>
-        <p class="info-desc">{{ pageConfig.infoDesc }}</p>
-        <ul class="feature-list">
-          <li v-for="(feature, index) in pageConfig.features" :key="index">
-            <span class="bullet">●</span>
-            {{ feature }}
-          </li>
-        </ul>
-      </div>
-    </aside>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.review-form-page {
-  display: flex;
+.subscription-create-page {
+  flex: 1;
   height: 100%;
-  background: #f8fafc;
-}
-
-.template-sidebar {
-  width: 200px;
-  background: white;
-  border-right: 1px solid #e2e8f0;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.back-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  background: #eff6ff;
-  border: none;
-  border-radius: 6px;
-  color: #3b82f6;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.back-btn:hover {
-  background: #dbeafe;
-}
-
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-}
-
-.search-icon {
-  color: #94a3b8;
-}
-
-.search-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
-  font-size: 12px;
-  color: #475569;
-}
-
-.template-section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.section-title {
-  font-size: 12px;
-  color: #94a3b8;
-  padding: 8px 0 4px 0;
-}
-
-.template-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  color: #475569;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.template-item:hover {
-  background: #f1f5f9;
-}
-
-.template-item.active {
-  background: #eff6ff;
-  color: #3b82f6;
-  font-weight: 500;
-}
-
-.form-main {
-  flex: 1;
-  padding: 24px 32px;
   overflow-y: auto;
+  padding: 28px 32px 40px;
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.1), transparent 20%),
+    linear-gradient(180deg, #f6f8fb 0%, #eef3f8 100%);
 }
 
-.form-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 32px;
-}
-
-.form-icon {
-  width: 40px;
-  height: 40px;
-  background: #eff6ff;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #3b82f6;
-}
-
-.form-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0;
-}
-
-.form-subtitle {
-  font-size: 13px;
-  color: #64748b;
-  margin: 4px 0 0 0;
-}
-
-.form-content {
-  max-width: 100%;
-  padding-right: 40px;
-}
-
-.form-section {
-  background: white;
-  border-radius: 12px;
-  padding: 20px 24px;
-  margin-bottom: 20px;
-  border: 1px solid #e2e8f0;
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #1e293b;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.section-header svg {
-  color: #3b82f6;
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group:last-child {
-  margin-bottom: 0;
-}
-
-.form-label {
-  display: block;
-  font-size: 14px;
-  font-weight: 500;
-  color: #334155;
-  margin-bottom: 8px;
-}
-
-.form-input {
+.create-shell {
   width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.create-header,
+.editor-card,
+.preview-card {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.06);
+}
+
+.create-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.back-button,
+.template-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
   padding: 10px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 14px;
-  color: #334155;
-  outline: none;
-  transition: all 0.2s;
-}
-
-.form-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-.keyword-input {
-  display: flex;
-  gap: 8px;
-}
-
-.keyword-input .form-input {
-  flex: 1;
-}
-
-.add-btn {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #3b82f6;
-  border: none;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.add-btn:hover {
-  background: #2563eb;
-}
-
-.keyword-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.keyword-tag {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #eff6ff;
-  color: #3b82f6;
-  border-radius: 16px;
-  font-size: 13px;
-}
-
-.remove-tag {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  background: rgba(59, 130, 246, 0.2);
-  border: none;
-  border-radius: 50%;
-  color: #3b82f6;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.remove-tag:hover {
-  background: #3b82f6;
-  color: white;
-}
-
-.option-selector {
-  display: flex;
-  gap: 12px;
-}
-
-.option-selector.three-col {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.option-selector.four-col {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-
-.option-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  font-size: 14px;
-  color: #475569;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.option-btn:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-}
-
-.option-btn.active {
-  border-color: #3b82f6;
-  background: #eff6ff;
-  color: #3b82f6;
-}
-
-.range-input {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.range-field {
-  width: 120px;
-  text-align: center;
-}
-
-.range-separator {
-  color: #94a3b8;
-}
-
-.range-unit {
-  color: #64748b;
-  font-size: 14px;
-}
-
-/* 监控配置行样式 */
-.config-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.config-label {
-  font-size: 14px;
-  color: #64748b;
-  white-space: nowrap;
-  min-width: 70px;
-}
-
-.config-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.option-tag {
-  padding: 6px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  background: white;
-  font-size: 14px;
-  color: #64748b;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.option-tag:hover {
-  border-color: #3b82f6;
-  color: #3b82f6;
-}
-
-.option-tag.active {
-  background: #3b82f6;
-  border-color: #3b82f6;
-  color: white;
-}
-
-.budget-inputs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.budget-input {
-  width: 80px;
-  padding: 6px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #334155;
-  outline: none;
-  text-align: center;
-}
-
-.budget-input:focus {
-  border-color: #3b82f6;
-}
-
-.budget-input::placeholder {
-  color: #cbd5e1;
-}
-
-.budget-separator {
-  color: #94a3b8;
-}
-
-.budget-unit {
-  color: #64748b;
-  font-size: 14px;
-}
-
-.submit-container {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 32px;
-  padding-bottom: 40px;
-}
-
-.submit-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 32px;
-  border: none;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.submit-btn.primary {
-  background: #3b82f6;
-  color: white;
-}
-
-.submit-btn.primary:hover {
-  background: #2563eb;
-}
-
-.submit-btn.secondary {
-  background: white;
-  color: #475569;
-  border: 1px solid #e2e8f0;
-}
-
-.submit-btn.secondary:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-}
-
-.info-sidebar {
-  width: 280px;
-  padding: 24px;
-}
-
-.info-card {
-  background: white;
+  border: 1px solid #dbe3f1;
   border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.info-icon {
-  font-size: 48px;
+.page-eyebrow,
+.block-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.page-eyebrow {
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.page-title {
+  margin-top: 8px;
+  font-size: 28px;
+  color: #0f172a;
+}
+
+.page-intro {
+  max-width: 760px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #475569;
+}
+
+.publish-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.publish-button:disabled {
+  opacity: 0.45;
+}
+
+.create-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: 18px;
+}
+
+.preview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.editor-card,
+.preview-card {
+  padding: 22px;
+  border-radius: 24px;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-.info-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 8px 0;
+.card-head h2 {
+  font-size: 20px;
+  color: #0f172a;
 }
 
-.info-desc {
+.card-head p {
+  margin-top: 6px;
   font-size: 13px;
   color: #64748b;
-  margin: 0 0 20px 0;
 }
 
-.feature-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.prompt-input {
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  padding: 18px 20px;
+  border: 1px solid #dbe3f1;
+  border-radius: 18px;
+  background: #f8fafc;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #111827;
 }
 
-.feature-list li {
+.template-list {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #475569;
-  padding: 6px 0;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
 }
 
-.bullet {
-  color: #3b82f6;
-  font-size: 8px;
+.template-button {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.template-button small {
+  margin-left: auto;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.ready-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(220, 252, 231, 0.9);
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.preview-block,
+.preview-item {
+  padding: 16px;
+  border: 1px solid #e8edf5;
+  border-radius: 18px;
+  background: #f8fafc;
+}
+
+.preview-block strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.preview-item p {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #111827;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.tag-item {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hint-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #475569;
+}
+
+@media (max-width: 960px) {
+  .create-layout,
+  .preview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .subscription-create-page {
+    padding: 20px 16px 28px;
+  }
+
+  .create-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .publish-button {
+    justify-content: center;
+  }
 }
 </style>

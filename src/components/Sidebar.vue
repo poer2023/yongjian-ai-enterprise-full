@@ -35,7 +35,7 @@ const isActive = (routeName: string) => {
 };
 
 const isSubscriptionActive = computed(() => {
-  return ['bid-subscription', 'bid-info-form'].includes(String(route.name ?? ''));
+  return ['bid-subscription', 'bid-info-form', 'bid-subscription-detail', 'bid-subscription-history'].includes(String(route.name ?? ''));
 });
 
 const toggleKnowledge = () => {
